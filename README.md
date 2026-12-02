@@ -219,5 +219,6 @@ Pass a measured curve with `--curve game.csv` (rows of `scene_x,code_v`). `--edg
 contrast on one frame patch and needs numpy and Pillow.
 
 ```bash
-python3 tools/pq_read_closeness.py    # `python` on Windows
+python3 tools/pq_read_closeness.py         # `python` on Windows
+python3 -m unittest discover -s tests -v   # unit tests (stdlib only)
 ```

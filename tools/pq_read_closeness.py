@@ -64,18 +64,21 @@ def gamma_code(tone_map, gamma):
 
 def load_curve(path):
     """Measured curve: code_v(x) from a `scene_x,code_v` CSV, linear in log2 x, held flat past the ends."""
-    rows = []
+    by_lx = {}
     with open(path, newline="") as f:
-        for r in csv.reader(line for line in f if line.strip() and not line.startswith("#")):
+        for r in csv.reader(line for line in f if line.strip() and not line.lstrip().startswith("#")):
+            if len(r) < 2:
+                continue
             try:
                 x, v = float(r[0]), float(r[1])
             except ValueError:
                 continue  # header
             if x > 0:
-                rows.append((math.log2(x), v))
-    rows.sort()
-    lx = [r[0] for r in rows]
-    vs = [r[1] for r in rows]
+                by_lx.setdefault(math.log2(x), []).append(v)
+    if not by_lx:
+        raise ValueError(f"no positive scene_x,code_v rows found in {path}")
+    lx = sorted(by_lx)
+    vs = [sum(by_lx[k]) / len(by_lx[k]) for k in lx]
 
     def code(x):
         t = math.log2(max(x, 1e-12))
@@ -84,6 +87,8 @@ def load_curve(path):
             return vs[0]
         if i >= len(lx):
             return vs[-1]
+        if lx[i] == t:
+            return vs[i]
         a = (t - lx[i - 1]) / (lx[i] - lx[i - 1])
         return vs[i - 1] + a * (vs[i] - vs[i - 1])
 
@@ -125,7 +130,11 @@ def edge(pre_path, out_path, rect):
     import numpy as np
     from PIL import Image
 
+    if len(rect) != 4:
+        raise SystemExit(f"--edge rect must be 4 integers X0,Y0,X1,Y1 (got {rect})")
     x0, y0, x1, y1 = rect
+    if x1 <= x0 or y1 <= y0 or x0 < 0 or y0 < 0:
+        raise SystemExit(f"invalid --edge rect {rect}: need 0 <= x0 < x1 and 0 <= y0 < y1")
     pre = np.load(pre_path).astype(np.float64)
     if pre.ndim == 3:
         pre = pre[..., :3] @ [0.2126, 0.7152, 0.0722]
@@ -145,8 +154,10 @@ def edge(pre_path, out_path, rect):
     g_pre, g_pq, g_sdr = grad(pre), grad(lum(pq)), grad(lum(sdr))
     print(f"patch {x0},{y0}-{x1},{y1}: mean |grad log2 L| in stops/pixel")
     print(f"  pre-tone-map light {g_pre:.4f}")
-    print(f"  final read as PQ   {g_pq:.4f}  ratio {g_pq / g_pre:.2f}")
-    print(f"  final read as 2.2  {g_sdr:.4f}  ratio {g_sdr / g_pre:.2f}")
+    r_pq = f"{g_pq / g_pre:.2f}" if g_pre > 0 else "n/a"
+    r_sdr = f"{g_sdr / g_pre:.2f}" if g_pre > 0 else "n/a"
+    print(f"  final read as PQ   {g_pq:.4f}  ratio {r_pq}")
+    print(f"  final read as 2.2  {g_sdr:.4f}  ratio {r_sdr}")
 
 
 def main():
@@ -160,6 +171,8 @@ def main():
     if a.edge:
         edge(a.edge[0], a.edge[1], [int(v) for v in a.edge[2].split(",")])
         return
+    if a.gamma <= 0:
+        ap.error("--gamma must be positive")
     if not a.only_measured:
         for name, tm in CURVES.items():
             table(f"{name}, gamma {a.gamma}", gamma_code(tm, a.gamma))
