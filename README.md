@@ -15,11 +15,9 @@ Black Ops III (PS4 on PS5), on a Samsung S95B.
 
 PS3- and PS4-era games already pack HDR light into their SDR picture; this repo makes a Fire TV Cube
 (3rd gen) flag that picture as HDR10, so an HDR TV reads the game's own values on the HDR curve. No
-game patch, no root, no box to buy: the console goes into the Cube's HDMI input, and a small script
+game patch, no console mod, no root: the console goes into the Cube's HDMI input, and a small script
 started over ADB holds the flag.
 
-<!-- Picture slot: replace the diagram below with a photo of the setup if you like, e.g.
-     ![PS3 into a Fire TV Cube into a Samsung S95B](docs/img/setup.jpg) -->
 ```
  PS3 / PS4 ──HDMI──▶ Fire TV Cube (3rd gen) ──HDMI──▶ HDR10 TV
  game output,        HDMI Input Passthrough on;       reads the same values
@@ -222,3 +220,7 @@ contrast on one frame patch and needs numpy and Pillow.
 python3 tools/pq_read_closeness.py         # `python` on Windows
 python3 -m unittest discover -s tests -v   # unit tests (stdlib only)
 ```
+
+---
+
+Free forever — if this saved you time, you can leave a tip on [Ko-fi](https://ko-fi.com/thepsychdr).
